@@ -5,6 +5,11 @@
 - Fixed the modal not showing on Filament 5.10 and newer, which renamed its unsaved changes setup functions to `setUpFilamentUnsavedDataChangesAlert` and `setUpFilamentSpaModeUnsavedDataChangesAlert`. The plugin now overrides both the new and the old names (#8).
 - Thanks to @BenjaminRayner for the detailed report.
 
+## [1.0.2] - 2026-09-10
+
+- Added French (`fr`) translation support for the unsaved changes modal.
+- Thanks to @OlinB for the pull request.
+
 ## [1.0.1] - 2026-04-15
 
 - Added Kurdish Sorani (`ckb`) translation support for the unsaved changes modal.
@@ -18,5 +23,6 @@
 - English and German translations (`navigation.*` keys).
 
 [1.0.3]: https://github.com/AzGasim/filament-unsaved-changes-modal/releases/tag/1.0.3
+[1.0.2]: https://github.com/AzGasim/filament-unsaved-changes-modal/releases/tag/1.0.2
 [1.0.1]: https://github.com/AzGasim/filament-unsaved-changes-modal/releases/tag/1.0.1
 [1.0.0]: https://github.com/AzGasim/filament-unsaved-changes-modal/releases/tag/1.0.0

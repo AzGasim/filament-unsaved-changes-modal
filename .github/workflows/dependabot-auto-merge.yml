@@ -5,10 +5,12 @@ on: pull_request_target
 permissions:
   pull-requests: write
   contents: write
+  actions: read
 
 jobs:
   dependabot:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     if: ${{ github.actor == 'dependabot[bot]' }}
     steps:
 
@@ -18,16 +20,28 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Auto-merge Dependabot PRs for semver-minor updates
-        if: ${{steps.metadata.outputs.update-type == 'version-update:semver-minor'}}
-        run: gh pr merge --auto --merge "$PR_URL"
-        env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+      # The branch has no required checks, so wait for "Run Tests" on this exact commit before merging.
+      - name: Merge semver-minor and semver-patch updates once tests pass
+        if: ${{ steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch' }}
+        run: |
+          run_id=""
+          for attempt in $(seq 1 30); do
+            run_id=$(gh run list --repo "$REPO" --workflow run-tests.yml --commit "$HEAD_SHA" --event pull_request --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$run_id" ]; then
+              break
+            fi
+            sleep 10
+          done
 
-      - name: Auto-merge Dependabot PRs for semver-patch updates
-        if: ${{steps.metadata.outputs.update-type == 'version-update:semver-patch'}}
-        run: gh pr merge --auto --merge "$PR_URL"
+          if [ -z "$run_id" ]; then
+            echo "::error::No Run Tests workflow found for $HEAD_SHA"
+            exit 1
+          fi
+
+          gh run watch "$run_id" --repo "$REPO" --exit-status --interval 30
+          gh pr merge "$PR_URL" --merge --match-head-commit "$HEAD_SHA"
         env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
