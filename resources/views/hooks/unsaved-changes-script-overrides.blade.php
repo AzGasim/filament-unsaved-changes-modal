@@ -29,6 +29,12 @@
                 }
 
                 let pendingHref = null
+                const listeners = []
+
+                function listen(target, type, handler, options) {
+                    target.addEventListener(type, handler, options)
+                    listeners.push({ target, type, handler, options })
+                }
                 let bypassBeforeUnloadOnce = false
                 let bypassNavigatePromptOnce = false
 
@@ -58,7 +64,7 @@
                     )
                 }
 
-                window.filamentUnsavedChangesModal = {
+                const api = {
                     stay() {
                         pendingHref = null
                         closeModal()
@@ -83,6 +89,8 @@
                         }
                     },
                 }
+
+                window.filamentUnsavedChangesModal = api
 
                 function hrefFromNavigateDetail(detail) {
                     const url = detail?.url
@@ -115,7 +123,8 @@
                 if (spaMode) {
                     let pendingSkipNavigateHref = null
 
-                    document.addEventListener(
+                    listen(
+                        document,
                         'click',
                         function (event) {
                             if (event.defaultPrevented || event.button !== 0) {
@@ -188,7 +197,7 @@
                         true,
                     )
 
-                    document.addEventListener('livewire:navigate', function (event) {
+                    listen(document, 'livewire:navigate', function (event) {
                         try {
                             if (typeof resolveLivewireComponentUsing() === 'undefined') {
                                 return
@@ -240,7 +249,8 @@
                         openModal()
                     })
                 } else {
-                    document.addEventListener(
+                    listen(
+                        document,
                         'click',
                         function (event) {
                             if (event.defaultPrevented || event.button !== 0) {
@@ -307,7 +317,7 @@
                     )
                 }
 
-                window.addEventListener('beforeunload', function (event) {
+                listen(window, 'beforeunload', function (event) {
                     if (bypassBeforeUnloadOnce) {
                         bypassBeforeUnloadOnce = false
 
@@ -321,6 +331,21 @@
                     event.preventDefault()
                     event.returnValue = true
                 })
+
+                // Livewire runs this when the component is torn down, e.g. on wire:navigate,
+                // so listeners of earlier visits do not pile up or check a stale $wire.
+                if (typeof $wire?.__instance?.addCleanup === 'function') {
+                    $wire.__instance.addCleanup(function () {
+                        for (const { target, type, handler, options } of listeners) {
+                            target.removeEventListener(type, handler, options)
+                        }
+                        listeners.length = 0
+
+                        if (window.filamentUnsavedChangesModal === api) {
+                            window.filamentUnsavedChangesModal = undefined
+                        }
+                    })
+                }
             }
 
             function setUpSpaModeUnsavedDataChangesAlert({
