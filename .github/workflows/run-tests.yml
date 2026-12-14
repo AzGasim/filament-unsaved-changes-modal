@@ -46,6 +46,8 @@ jobs:
 
       - name: Install dependencies
         run: |
+          # Pint is not needed for tests and its secure releases require PHP 8.3+.
+          composer remove --dev laravel/pint --no-update --no-interaction
           composer require --dev "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "nesbot/carbon:${{ matrix.carbon }}" --no-interaction --no-update
           composer update --${{ matrix.stability }} --prefer-dist --no-interaction
 
